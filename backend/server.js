@@ -1,3 +1,4 @@
+// server.js
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -6,8 +7,14 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
+import connectDB from "./db/connections.js";
 import authRoutes from "./routes/auth.js";
-import { getAuthConn, getRoleConn } from "./db/connections.js"; // ensures connections init
+// You will create and import these routes next
+// import studentRoutes from "./routes/student.js"; 
+// import analyticsRoutes from "./routes/analytics.js";
+
+// Connect to Database
+connectDB();
 
 const app = express();
 
@@ -16,10 +23,13 @@ app.use(cors({
   origin: ["http://localhost:5173", "http://localhost:3000"],
   credentials: true
 }));
-app.use(rateLimit({ windowMs: 15*60*1000, max: 200 }));
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200 }));
 app.use(express.json());
 
+// Define Routes
 app.use("/api/auth", authRoutes);
+// app.use("/api/students", studentRoutes);
+// app.use("/api/analytics", analyticsRoutes);
 
 app.get("/api/health", (_req,res)=>res.json({ ok:true, ts:new Date().toISOString() }));
 
@@ -27,14 +37,4 @@ app.use("*", (_req,res)=>res.status(404).json({ success:false, message:"Route no
 
 const PORT = process.env.PORT || 5000;
 
-async function start() {
-  try {
-    await getAuthConn().asPromise();       // wait for auth DB
-    // coord/fac DBs will connect on demand too; they’re already initialized by import
-    app.listen(PORT, ()=>console.log(`API on :${PORT}`));
-  } catch (e) {
-    console.error("Startup error:", e);
-    process.exit(1);
-  }
-}
-start();
+app.listen(PORT, () => console.log(`API on :${PORT}`));
